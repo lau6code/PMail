@@ -10,61 +10,18 @@
         </router-link>
       </div>
     </div>
-    
+
     <div class="header-right">
     </div>
 
   </div>
-
-  <!-- Settings Drawer -->
-  <el-drawer v-model="globalStatus.settingsDrawerVisible" :size="isMobile ? '100%' : '600px'" :title="lang.settings" class="settings-drawer" :with-header="true" direction="rtl">
-    <el-tabs :tab-position="isMobile ? 'top' : 'left'" class="settings-tabs">
-      <el-tab-pane :label="lang.security">
-        <SecuritySettings/>
-      </el-tab-pane>
-      <el-tab-pane :label="lang.group_settings">
-        <GroupSettings/>
-      </el-tab-pane>
-      <el-tab-pane :label="lang.rule_setting">
-        <RuleSettings/>
-      </el-tab-pane>
-      <el-tab-pane v-if="userInfos.is_admin" :label="lang.user_management">
-        <UserManagement/>
-      </el-tab-pane>
-      <el-tab-pane :label="lang.plugin_settings">
-        <PluginSettings/>
-      </el-tab-pane>
-    </el-tabs>
-  </el-drawer>
 </template>
 
 <script setup>
 import {EpMenu} from "vue-icons-plus/ep";
-import {ref, onMounted, onUnmounted} from 'vue'
-import SecuritySettings from '@/components/SecuritySettings.vue'
-import lang from '../i18n/i18n';
-import GroupSettings from './GroupSettings.vue';
-import RuleSettings from './RuleSettings.vue';
-import UserManagement from './UserManagement.vue';
-import PluginSettings from './PluginSettings.vue';
 import {useGlobalStatusStore} from "@/stores/useGlobalStatusStore";
 
 const globalStatus = useGlobalStatusStore();
-const userInfos = globalStatus.userInfos;
-
-const isMobile = ref(window.innerWidth <= 768);
-
-const handleResize = () => {
-  isMobile.value = window.innerWidth <= 768;
-};
-
-onMounted(() => {
-  window.addEventListener('resize', handleResize);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('resize', handleResize);
-});
 </script>
 
 <style scoped>
@@ -112,28 +69,6 @@ onUnmounted(() => {
 
 .mobile-logo a {
   text-decoration: none;
-}
-
-.settings-btn {
-  font-size: 22px;
-  color: var(--pm-text-secondary);
-  cursor: pointer;
-  padding: 8px;
-  border-radius: var(--pm-radius-md);
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
-.settings-btn:hover {
-  color: var(--pm-primary-color);
-  background-color: var(--el-color-primary-light-9);
-}
-
-.settings-tabs {
-  height: 100%;
 }
 
 @media (max-width: 768px) {

@@ -5,8 +5,7 @@ const useGlobalStatusStore = defineStore('useGlobalStatusStore', {
     state() {
         return {
             userInfos: {},
-            mobileDrawerVisible: false,
-            settingsDrawerVisible: false
+            mobileDrawerVisible: false
         }
     },
     getters: {

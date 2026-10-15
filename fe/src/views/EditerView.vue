@@ -56,39 +56,40 @@
         <div class="compose-row">
           <div class="field-label">{{ lang.to }}</div>
           <el-form-item prop="receivers" class="flex-grow-item m-0 border-less-select">
-            <el-select 
-              v-model="ruleForm.receivers" 
-              multiple filterable allow-create :reserve-keyword="false" 
+            <el-select
+              v-model="receiversRef"
+              multiple filterable allow-create default-first-option
               placeholder="Recipients..."
             ></el-select>
           </el-form-item>
         </div>
 
-        <div class="compose-row" v-if="ruleForm.cc.length > 0 || showCcBcc">
+        <div class="compose-row" v-if="ccRef.length > 0 || showCcBcc">
           <div class="field-label">{{ lang.cc }}</div>
           <el-form-item prop="cc" class="flex-grow-item m-0 border-less-select">
-            <el-select 
-              v-model="ruleForm.cc" 
-              multiple filterable allow-create :reserve-keyword="false" 
+            <el-select
+              v-model="ccRef"
+              multiple filterable allow-create default-first-option
               placeholder="Cc..."
             ></el-select>
           </el-form-item>
         </div>
 
-        <div class="compose-row" v-if="ruleForm.bcc.length > 0 || showCcBcc">
+        <div class="compose-row" v-if="bccRef.length > 0 || showCcBcc">
           <div class="field-label">{{ lang.bcc }}</div>
           <el-form-item prop="bcc" class="flex-grow-item m-0 border-less-select">
-            <el-select 
-              v-model="ruleForm.bcc" 
-              multiple filterable allow-create :reserve-keyword="false" 
+            <el-select
+              v-model="bccRef"
+              multiple filterable allow-create default-first-option
               placeholder="Bcc..."
             ></el-select>
           </el-form-item>
         </div>
 
         <div class="compose-row subject-row">
-          <el-form-item prop="subject" class="w-full m-0 border-less-input">
-            <el-input v-model="ruleForm.subject" placeholder="Subject"></el-input>
+          <div class="field-label">{{ lang.title }}</div>
+          <el-form-item prop="subject" class="flex-grow-item m-0 border-less-pill">
+            <el-input v-model="subjectRef" :placeholder="lang.title"></el-input>
             <div class="cc-bcc-toggle" @click="showCcBcc = !showCcBcc" v-if="!showCcBcc">Cc/Bcc</div>
           </el-form-item>
         </div>
@@ -113,7 +114,7 @@
 <script setup>
 import '@wangeditor/editor/dist/css/style.css'
 import {ElMessage} from 'element-plus'
-import {onBeforeUnmount, reactive, ref, shallowRef} from 'vue'
+import {onBeforeUnmount, reactive, ref, shallowRef, watch} from 'vue'
 import {Close, Paperclip, Position, ArrowDown, Document} from '@element-plus/icons-vue';
 import lang from '../i18n/i18n';
 import {Editor, Toolbar} from '@wangeditor/editor-for-vue'
@@ -149,17 +150,41 @@ editorConfig.MENU_CONF['uploadImage'] = {
 const mode = ref()
 const fileRef = ref();
 const ruleFormRef = ref()
+
+// Receivers/cc/bcc/subject are top-level refs to avoid Element Plus
+// el-select (multiple+allow-create) racing against Vue reactive proxy traps.
+// The el-form's model still needs to expose these fields for async-validator,
+// so we forward them through accessor descriptors on ruleForm — getters read
+// from refs, setters write back to refs. This way form validation sees the
+// current values but the reactive proxy never holds the array directly.
+const receiversRef = ref([])
+const ccRef = ref([])
+const bccRef = ref([])
+const subjectRef = ref('')
+
 const ruleForm = reactive({
   nickName: '',
   sender: '',
-  receivers: [],
-  cc: [],
-  bcc: [],
-  subject: '',
   domains: [],
-  pickDomain: ""
+  pickDomain: "",
+  get receivers() { return receiversRef.value },
+  set receivers(v) { receiversRef.value = Array.isArray(v) ? v : (v ? [v] : []) },
+  get cc() { return ccRef.value },
+  set cc(v) { ccRef.value = Array.isArray(v) ? v : (v ? [v] : []) },
+  get bcc() { return bccRef.value },
+  set bcc(v) { bccRef.value = Array.isArray(v) ? v : (v ? [v] : []) },
+  get subject() { return subjectRef.value },
+  set subject(v) { subjectRef.value = v ?? '' }
 })
+
 const fileList = reactive([]);
+
+// Form-item no longer auto-validates when those refs change (since they are
+// not on the form's model anymore). Re-trigger field validation explicitly
+// to keep the original "validate on change" UX.
+watch([receiversRef, ccRef, bccRef, subjectRef], () => {
+  ruleFormRef.value?.validateField(['receivers', 'cc', 'bcc', 'subject'], () => {})
+})
 
 const init = function () {
     if ( Object.keys(globalStatus.userInfos)==0 || globalStatus.userInfos === null || globalStatus.userInfos == undefined ){
@@ -194,8 +219,8 @@ const checkEmail = function (str) {
 }
 
 const validateReceivers = function (rule, value, callback) {
-  for (let index = 0; index < ruleForm.receivers.length; index++) {
-    let element = ruleForm.receivers[index];
+  for (let index = 0; index < receiversRef.value.length; index++) {
+    let element = receiversRef.value[index];
     if (!checkEmail(element)) {
       callback(new Error(lang.err_email_format))
       return
@@ -205,8 +230,8 @@ const validateReceivers = function (rule, value, callback) {
 }
 
 const validateCc = function (rule, value, callback) {
-  for (let index = 0; index < ruleForm.cc.length; index++) {
-    let element = ruleForm.cc[index];
+  for (let index = 0; index < ccRef.value.length; index++) {
+    let element = ccRef.value[index];
     if (!checkEmail(element)) {
       callback(new Error(lang.err_email_format))
       return
@@ -216,8 +241,8 @@ const validateCc = function (rule, value, callback) {
 }
 
 const validateBcc = function (rule, value, callback) {
-  for (let index = 0; index < ruleForm.bcc.length; index++) {
-    let element = ruleForm.bcc[index];
+  for (let index = 0; index < bccRef.value.length; index++) {
+    let element = bccRef.value[index];
     if (!checkEmail(element)) {
       callback(new Error(lang.err_email_format))
       return
@@ -226,13 +251,13 @@ const validateBcc = function (rule, value, callback) {
   callback()
 }
 
-const rules = reactive({
+const rules = {
   sender: [{validator: validateSender, trigger: 'change'}],
   receivers: [{validator: validateReceivers, trigger: 'change'}],
   cc: [{validator: validateCc, trigger: 'change'}],
   bcc: [{validator: validateBcc, trigger: 'change'}],
   subject: [{required: true, message: lang.err_title_must, trigger: 'change'}],
-})
+}
 
 const editorRef = shallowRef()
 onBeforeUnmount(() => {
@@ -249,13 +274,13 @@ const send = function (formEl) {
   if (!formEl) return
   formEl.validate((valid) => {
     if (valid) {
-      if(ruleForm.receivers.length === 0 && ruleForm.cc.length === 0 && ruleForm.bcc.length === 0) {
+      if(receiversRef.value.length === 0 && ccRef.value.length === 0 && bccRef.value.length === 0) {
         ElMessage.warning("Please specify at least one recipient");
         return;
       }
-      let objectTos = ruleForm.receivers.map(e => ({name: "", email: e}));
-      let objectCcs = ruleForm.cc.map(e => ({name: "", email: e}));
-      let objectBccs = ruleForm.bcc.map(e => ({name: "", email: e}));
+      let objectTos = receiversRef.value.map(e => ({name: "", email: e}));
+      let objectCcs = ccRef.value.map(e => ({name: "", email: e}));
+      let objectBccs = bccRef.value.map(e => ({name: "", email: e}));
 
       let text = editorRef.value.getText()
 
@@ -264,7 +289,7 @@ const send = function (formEl) {
         to: objectTos,
         cc: objectCcs,
         bcc: objectBccs,
-        subject: ruleForm.subject,
+        subject: subjectRef.value,
         text: text,
         html: valueHtml.value,
         attrs: fileList
@@ -277,9 +302,12 @@ const send = function (formEl) {
         } else {
           ElMessage.error(res.data)
         }
+      }).catch(err => {
+        console.error('[EditerView] send http error', err)
+        ElMessage.error(err?.message || 'Send failed: network error')
       })
     } else {
-      return false
+      ElMessage.warning("Please complete the highlighted fields before sending")
     }
   })
 }
@@ -448,13 +476,15 @@ const delFile = function (index) {
 
 /* Borderless inputs to make it look like integrated fields */
 .border-less-select :deep(.el-input__wrapper),
+.border-less-pill :deep(.el-input__wrapper),
 .border-less-input :deep(.el-input__wrapper) {
   box-shadow: none !important;
   background: transparent;
   padding-left: 0;
 }
 
-.border-less-select :deep(.el-select .el-input__wrapper) {
+.border-less-select :deep(.el-select .el-input__wrapper),
+.border-less-pill :deep(.el-input__wrapper) {
   background: var(--pm-surface-muted) !important;
   box-shadow: 0 0 0 1px var(--pm-border-color) inset !important;
   border-radius: 10px;
@@ -462,7 +492,9 @@ const delFile = function (index) {
 }
 
 .border-less-select :deep(.el-select .el-input__wrapper:hover),
-.border-less-select :deep(.el-select .el-input__wrapper.is-focus) {
+.border-less-select :deep(.el-select .el-input__wrapper.is-focus),
+.border-less-pill :deep(.el-input__wrapper:hover),
+.border-less-pill :deep(.el-input__wrapper.is-focus) {
   box-shadow: 0 0 0 1px var(--pm-primary-color) inset !important;
   background: var(--pm-surface-solid) !important;
 }
@@ -474,7 +506,8 @@ const delFile = function (index) {
 }
 
 .border-less-select :deep(.el-input__inner),
-.border-less-input :deep(.el-input__inner) {
+.border-less-input :deep(.el-input__inner),
+.border-less-pill :deep(.el-input__inner) {
   font-size: 15px;
 }
 

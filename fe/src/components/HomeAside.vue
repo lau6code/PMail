@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="sidebar-main">
     <div class="brand">
       <router-link to="/" class="brand-link">
@@ -15,7 +15,7 @@
         class="custom-search"
       />
     </div>
-    
+
     <div class="menu-container">
       <el-menu
         :default-active="activeGroup"
@@ -25,37 +25,75 @@
         <el-menu-item v-for="item in data" :key="item.tag" :index="item.tag">
           <span class="menu-label">{{ item.label }}</span>
         </el-menu-item>
+
+        <el-sub-menu index="settings">
+          <template #title>
+            <span class="menu-label">{{ lang.settings }}</span>
+          </template>
+          <el-menu-item index="settings.security">
+            <span class="menu-label">{{ lang.security }}</span>
+          </el-menu-item>
+          <el-menu-item index="settings.group">
+            <span class="menu-label">{{ lang.group_settings }}</span>
+          </el-menu-item>
+          <el-menu-item index="settings.rule">
+            <span class="menu-label">{{ lang.rule_setting }}</span>
+          </el-menu-item>
+          <el-menu-item v-if="isAdmin" index="settings.user">
+            <span class="menu-label">{{ lang.user_management }}</span>
+          </el-menu-item>
+          <el-menu-item index="settings.plugin">
+            <span class="menu-label">{{ lang.plugin_settings }}</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </div>
     <div class="sidebar-footer" v-if="isLogin">
-      <div class="settings-btn" @click="openSettings">
-        <el-icon><Setting /></el-icon>
-        <span class="settings-label">{{ lang.settings }}</span>
-      </div>
+      <button class="logout-btn" @click="logout">
+        <el-icon><SwitchButton /></el-icon>
+        <span>{{ lang.logout }}</span>
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
 import { ref, watch, computed } from "vue";
 import useGroupStore from "../stores/group";
 import lang from "../i18n/i18n";
 import { http } from "@/utils/axios";
-import { Setting } from "@element-plus/icons-vue";
 import { useGlobalStatusStore } from "../stores/useGlobalStatusStore";
+import { SwitchButton } from "@element-plus/icons-vue";
 
 const groupStore = useGroupStore();
 const globalStatus = useGlobalStatusStore();
+const isAdmin = computed(() => !!globalStatus.userInfos.is_admin);
 const isLogin = computed(() => globalStatus.isLogin);
 const router = useRouter();
+const route = useRoute();
 const data = ref([]);
 const searchQuery = ref("");
-const activeGroup = ref(groupStore.tag);
+const activeGroup = ref("");
 
-// Keep active menu synced with store
+// Initialize active menu from current route (so navigating directly to /settings/* highlights it)
+const syncActiveFromRoute = () => {
+  if (route.path.startsWith("/settings/")) {
+    activeGroup.value = "settings." + route.path.split("/")[2];
+  } else {
+    activeGroup.value = groupStore.tag;
+  }
+};
+syncActiveFromRoute();
+
+// Keep active menu synced with route changes (back/forward, deep links)
+watch(() => route.path, syncActiveFromRoute);
+
+// Keep active menu synced with group store changes
 watch(() => groupStore.tag, (newVal) => {
-  activeGroup.value = newVal;
+  if (!route.path.startsWith("/settings/")) {
+    activeGroup.value = newVal;
+  }
 });
 
 http.get("/api/group").then((res) => {
@@ -75,6 +113,11 @@ http.get("/api/group").then((res) => {
 });
 
 const handleMenuSelect = function (index) {
+  if (index && index.startsWith("settings.")) {
+    const section = index.slice("settings.".length);
+    router.push({ name: "settings-" + section });
+    return;
+  }
   const selected = data.value.find(d => d.tag === index);
   if (selected) {
     groupStore.name = selected.label;
@@ -83,14 +126,10 @@ const handleMenuSelect = function (index) {
   }
 };
 
-const openSettings = function () {
-  if (Object.keys(globalStatus.userInfos).length === 0) {
-    globalStatus.init(() => {
-      globalStatus.settingsDrawerVisible = true;
-    });
-  } else {
-    globalStatus.settingsDrawerVisible = true;
-  }
+const logout = function () {
+  http.post("/api/logout", {}).then(() => {
+    location.reload();
+  });
 };
 </script>
 
@@ -191,11 +230,13 @@ const openSettings = function () {
   margin-top: auto;
 }
 
-.settings-btn {
+.logout-btn {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
   font-size: 14px;
   font-weight: 500;
   color: var(--pm-text-secondary);
@@ -206,13 +247,14 @@ const openSettings = function () {
   transition: all 0.2s ease;
 }
 
-.settings-btn .el-icon {
+.logout-btn .el-icon {
   font-size: 18px;
 }
 
-.settings-btn:hover {
-  background-color: var(--pm-bg-hover);
-  color: var(--pm-text-primary);
+.logout-btn:hover {
+  background-color: var(--el-color-danger-light-9);
+  color: var(--el-color-danger);
+  border-color: var(--el-color-danger-light-5);
   transform: translateY(-1px);
 }
 </style>
