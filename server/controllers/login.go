@@ -13,6 +13,7 @@ import (
 	"github.com/Jinnrry/pmail/utils/context"
 	"github.com/Jinnrry/pmail/utils/errors"
 	"github.com/Jinnrry/pmail/utils/password"
+	"github.com/Jinnrry/pmail/utils/pwdenc"
 	log "github.com/sirupsen/logrus"
 	"io"
 	"net/http"
@@ -37,6 +38,11 @@ func Login(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 
 	var user models.User
 
+	// Front-end (fe/src/utils/pwdenc.js) submits AES-128-CBC ciphertext;
+	// DecryptIfEncrypted also lets curl / older SDKs / no-JS clients post
+	// clear-text passwords without modification — preserved public API
+	// contract since d33b0f7.
+	reqData.Password = pwdenc.DecryptIfEncrypted(reqData.Password)
 	encodePwd := password.Encode(reqData.Password)
 	_, err = db.Instance.Where("account =? and password =? and disabled=0", reqData.Account, encodePwd).Get(&user)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

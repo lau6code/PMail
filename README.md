@@ -88,7 +88,7 @@ use [https://email-spam-tester.com/](https://email-spam-tester.com/), which is f
   "SSLPrivateKeyPath": "config/ssl/private.key", // ssl certificate path
   "SSLPublicKeyPath": "config/ssl/public.crt", // ssl certificate path
   "dbDSN": "./config/pmail.db", // database connect DSN
-  "dbType": "sqlite", //database type ，`sqlite` or `mysql`
+  "dbType": "sqlite", //database type ，`sqlite`, `mysql` or `postgres`
   "httpsEnabled": 0, // enabled https , 0:enabled 1:enablde 2:disenabled
   "httpPort": 80, // http port . default 80
   "httpsPort": 443, // https port . default 443
@@ -134,7 +134,7 @@ Copy plugin binary file to `/plugins`
 
 The code is in `fe` folder.
 
-2、Server： golang + MySQL/SQLite
+2、Server： golang + MySQL/SQLite/PostgreSQL
 
 The code is in `server` folder.
 

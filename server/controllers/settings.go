@@ -7,6 +7,7 @@ import (
 	"github.com/Jinnrry/pmail/i18n"
 	"github.com/Jinnrry/pmail/utils/context"
 	"github.com/Jinnrry/pmail/utils/password"
+	"github.com/Jinnrry/pmail/utils/pwdenc"
 	log "github.com/sirupsen/logrus"
 	"io"
 	"net/http"
@@ -28,6 +29,9 @@ func ModifyPassword(ctx *context.Context, w http.ResponseWriter, req *http.Reque
 	}
 
 	if retData.Password != "" {
+		// DecryptIfEncrypted accepts both AES ciphertext and clear-text;
+		// preserved public API contract since d33b0f7 (see pwdenc package doc).
+		retData.Password = pwdenc.DecryptIfEncrypted(retData.Password)
 		encodePwd := password.Encode(retData.Password)
 
 		_, err := db.Instance.Table("user").Where("id=?", ctx.UserID).Update(map[string]interface{}{"password": encodePwd})

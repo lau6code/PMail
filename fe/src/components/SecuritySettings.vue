@@ -42,6 +42,7 @@ import {reactive} from 'vue'
 import {ElNotification} from 'element-plus'
 import lang from '../i18n/i18n';
 import {http} from "@/utils/axios";
+import {encryptPassword} from "@/utils/pwdenc";
 
 const ruleForm = reactive({
   new_pwd: "",
@@ -59,7 +60,7 @@ const logout = function () {
   })
 }
 
-const submit = function () {
+const submit = async function () {
   if (ruleForm.new_pwd === "") return;
   if (ruleForm.new_pwd !== ruleForm.new_pwd2) {
     ElNotification({
@@ -69,7 +70,8 @@ const submit = function () {
     })
     return
   }
-  http.post("/api/settings/modify_password", {password: ruleForm.new_pwd}).then(res => {
+  let cipher = encryptPassword(ruleForm.new_pwd);
+  http.post("/api/settings/modify_password", {password: cipher}).then(res => {
     ElNotification({
       title: res.errorNo === 0 ? lang.succ : lang.fail,
       message: res.data,

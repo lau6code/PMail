@@ -89,6 +89,7 @@ import lang from '../i18n/i18n';
 import {http} from "@/utils/axios";
 import {ElNotification} from "element-plus";
 import {Plus} from "@element-plus/icons-vue";
+import {encryptPassword} from "@/utils/pwdenc";
 
 const userList = reactive([])
 const currentPage = ref(1)
@@ -133,7 +134,7 @@ const createUser = function () {
   userInfoDialog.value = true
 }
 
-const submit = function () {
+const submit = async function () {
   if (editModel.value === 'edit') {
     let newData = {
       "account": editUserInfo.account,
@@ -141,7 +142,9 @@ const submit = function () {
       "disabled": editUserInfo.disabled ? 1 : 0
     }
     if (editUserInfo.password !== "") {
-      newData["password"] = editUserInfo.password
+      // Obfuscate the password before it leaves the browser. CryptoJS
+      // runs in any origin (no SubtleCrypto requirement).
+      newData["password"] = encryptPassword(editUserInfo.password)
     }
 
     http.post('/api/user/edit', newData).then(res => {
@@ -160,7 +163,7 @@ const submit = function () {
       "account": editUserInfo.account,
       "username": editUserInfo.name,
       "disabled": editUserInfo.disabled ? 1 : 0,
-      "password": editUserInfo.password
+      "password": encryptPassword(editUserInfo.password)
     }
 
     http.post('/api/user/create', newData).then(res => {

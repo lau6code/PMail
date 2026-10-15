@@ -49,6 +49,7 @@ import {router} from "@/router";
 import lang from '../i18n/i18n';
 import {http} from "@/utils/axios";
 import {useGlobalStatusStore} from "@/stores/useGlobalStatusStore";
+import {encryptPassword} from "@/utils/pwdenc";
 
 const globalStatus = useGlobalStatusStore();
 const loading = ref(false);
@@ -58,13 +59,16 @@ const form = reactive({
   password: '',
 })
 
-const onSubmit = () => {
+const onSubmit = async () => {
   if (!form.account || !form.password) {
     ElMessage.warning(lang.login_fill_required);
     return;
   }
   loading.value = true;
-  http.post("/api/login", form).then(res => {
+  // Obfuscate the password before it leaves the browser. CryptoJS runs
+  // in any origin (no SubtleCrypto / secure-context requirement).
+  const cipher = encryptPassword(form.password);
+  http.post("/api/login", { account: form.account, password: cipher }).then(res => {
     loading.value = false;
     if (res.errorNo !== 0) {
       ElMessage.error(res.errorMsg)

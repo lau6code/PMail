@@ -90,7 +90,7 @@ PMail是一个追求极简部署流程、极致资源占用的个人域名邮箱
   "SSLPrivateKeyPath": "config/ssl/private.key", // ssl 证书地址
   "SSLPublicKeyPath": "config/ssl/public.crt", // ssl 证书地址
   "dbDSN": "./config/pmail.db", // 数据库连接DSN
-  "dbType": "sqlite", //数据库类型，支持sqlite 和 mysql
+  "dbType": "sqlite", //数据库类型，支持sqlite、mysql 和 postgres
   "httpsEnabled": 0, // web后台是否启用https 0默认（启用），1启用，2不启用
   "spamFilterLevel": 0,// 垃圾邮件过滤级别，0不过滤、1 spf dkim 校验均失败时且无有效收件人过滤，2 spf校验不通过时且无有效收件人过滤 3,dkim 校验不过的时候且无有效收件人过滤
   "httpPort": 80, // http 端口 . 默认 80
@@ -137,7 +137,7 @@ IMAP端口： 993(SSL)
 
 前端代码位于 `fe`目录中，运行参考 `fe`目录中的README文件
 
-2、后端： golang + MySQL/SQLite
+2、后端： golang + MySQL/SQLite/PostgreSQL
 
 后端代码进入 `server`文件夹，运行 `main.go`文件
 

@@ -11,7 +11,7 @@ ARG VERSION
 WORKDIR /work
 COPY . .
 COPY --from=febuild /work/dist /work/server/listen/http_server/dist
-RUN apk update && apk add git
+RUN apk update && apk add git && go env -w GO111MODULE=on; go env -w GOPROXY=https://goproxy.cn
 RUN cd /work/server && go build -ldflags "-s -w -X 'main.version=${VERSION}' -X 'main.goVersion=$(go version)' -X 'main.gitHash=$(git show -s --format=%H)' -X 'main.buildTime=$(TZ=UTC-8 date +%Y-%m-%d" "%H:%M:%S)'" -o pmail main.go
 RUN cd /work/server/hooks/wechat_push && go build -ldflags "-s -w" -o output/wechat_push wechat_push.go
 RUN cd /work/server/hooks/spam_block && go build -ldflags "-s -w" -o output/spam_block spam_block.go

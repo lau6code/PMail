@@ -9,6 +9,7 @@ import (
 	"github.com/Jinnrry/pmail/utils/array"
 	"github.com/Jinnrry/pmail/utils/context"
 	"github.com/Jinnrry/pmail/utils/password"
+	"github.com/Jinnrry/pmail/utils/pwdenc"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cast"
 	"io"
@@ -45,6 +46,10 @@ func CreateUser(ctx *context.Context, w http.ResponseWriter, req *http.Request) 
 		response.NewErrorResponse(response.ParamsError, "Params Error", "").FPrint(w)
 		return
 	}
+
+	// DecryptIfEncrypted accepts both AES ciphertext and clear-text;
+	// preserved public API contract since d33b0f7 (see pwdenc package doc).
+	reqData.Password = pwdenc.DecryptIfEncrypted(reqData.Password)
 
 	var user models.User
 	user.Name = reqData.Username
@@ -164,6 +169,9 @@ func EditUser(ctx *context.Context, w http.ResponseWriter, req *http.Request) {
 		user.Disabled = reqData.Disabled
 	}
 	if reqData.Password != "" {
+		// DecryptIfEncrypted accepts both AES ciphertext and clear-text;
+		// preserved public API contract since d33b0f7 (see pwdenc package doc).
+		reqData.Password = pwdenc.DecryptIfEncrypted(reqData.Password)
 		user.Password = password.Encode(reqData.Password)
 	}
 
